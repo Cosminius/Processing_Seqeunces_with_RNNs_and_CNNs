@@ -35,7 +35,7 @@ The JSB Chorales dataset (382 chorales, each time step being 4 notes as piano in
 - **Model**: a stack of 4 dilated `CausalConv1d` layers (dilations 1, 2, 4, 8) with ReLU + `BatchNorm1d`, followed by an `LSTM` and a linear head over the 48 notes — i.e. WaveNet + RNN, trained as next-note prediction with `CrossEntropyLoss` and `NAdam`.
 - **Generation**: starting from a few seed chords, the model predicts the next note and it gets appended to the sequence — two variants, `argmax` (deterministic) and **temperature** sampling (0.6 / 1.0 / 1.1), each played back as audio.
 
-> Note: training loss drops normally (1.12 → 0.48 over 5 epochs), but the accuracy reported by `torchmetrics` is ~0 because the `reshape` in `evaluate_tm` mixes the class dimension with the time dimension (the model outputs `(B, n_notes, L)`). Generation works; it's the metric that needs fixing.
+> Note: the accuracy in the stored outputs reads ~0. That was a metric bug, not a training problem — the model outputs `(B, n_notes, L)`, and flattening it with `reshape(-1, n_notes)` put one class across many timesteps in each row instead of all classes at one timestep. `evaluate_tm` and `train` now transpose the class axis last before flattening, and `ReduceLROnPlateau` uses `mode="max"` since it is fed accuracy. Re-run the training cells to refresh the outputs.
 
 ### `QuickDrawClassifcaiton.ipynb` — Exercise 11: QuickDraw sketch classification
 
